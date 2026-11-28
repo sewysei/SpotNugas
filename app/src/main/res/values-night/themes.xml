@@ -1,0 +1,11 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.SpotNugas" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/primary_coffee</item>
+        <item name="colorPrimaryDark">@color/primary_coffee_dark</item>
+        <item name="colorSecondary">@color/accent_amber</item>
+        <item name="android:windowBackground">@color/background_light</item>
+    </style>
+
+    <style name="Theme.SpotNugas" parent="Base.Theme.SpotNugas" />
+    <style name="Theme.Project_UAS_NMP" parent="Base.Theme.SpotNugas" />
+</resources>

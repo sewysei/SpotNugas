@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Coffee & Study Theme -->
+    <color name="primary_coffee">#5D4037</color>
+    <color name="primary_coffee_dark">#3E2723</color>
+    <color name="primary_coffee_light">#8D6E63</color>
+    <color name="accent_amber">#D97706</color>
+    <color name="accent_amber_light">#FEF3C7</color>
+    <color name="accent_teal">#0F766E</color>
+
+    <!-- Backgrounds & Surfaces -->
+    <color name="background_light">#F8FAFC</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="divider_color">#E2E8F0</color>
+
+    <!-- Text Colors -->
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_hint">#94A3B8</color>
+
+    <!-- Crowd Status Badges -->
+    <color name="badge_sepi_text">#059669</color>
+    <color name="badge_sepi_bg">#D1FAE5</color>
+
+    <color name="badge_sedang_text">#D97706</color>
+    <color name="badge_sedang_bg">#FEF3C7</color>
+
+    <color name="badge_ramai_text">#DC2626</color>
+    <color name="badge_ramai_bg">#FEE2E2</color>
+
+    <!-- Featured & Voucher Badge -->
+    <color name="badge_featured_text">#7C3AED</color>
+    <color name="badge_featured_bg">#EDE9FE</color>
+
+    <!-- Standard Colors -->
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>
