@@ -1,11 +1,8 @@
-package com.mpruy.project_uas_nmp.adapter
+package com.mpruy.spotnugas
 
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
-import com.mpruy.spotnugas.AddSpotFragment
-import com.mpruy.spotnugas.ExploreFragment
-import com.mpruy.spotnugas.FavoriteFragment
 
 class MainViewPagerAdapter(fragmentActivity: FragmentActivity) : FragmentStateAdapter(fragmentActivity) {
 

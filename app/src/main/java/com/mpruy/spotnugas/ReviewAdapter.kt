@@ -4,8 +4,6 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.mpruy.spotnugas.databinding.ItemReviewCardBinding
-import kotlin.sequences.ifEmpty
-import kotlin.toString
 
 class ReviewAdapter(
     private var reviewList: List<Review>
@@ -31,7 +29,7 @@ class ReviewAdapter(
 
         binding.tvReviewerName.text = review.userName
         binding.tvReviewDate.text = review.createdAt.ifEmpty { "Baru saja" }
-        binding.tvReviewRating.text = review.rating.toString() + ".0"
+        binding.tvReviewRating.text = review.rating.toString()
         binding.tvReviewComment.text = review.comment
 
         // Ambil huruf pertama nama untuk inisial avatar

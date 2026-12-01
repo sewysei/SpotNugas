@@ -11,7 +11,6 @@ import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.android.volley.Request.Method
 import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
@@ -36,16 +35,13 @@ class ExploreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
         setupRecyclerView()
         setupAreaSpinner()
         setupFilterListeners()
-        loadSpotsFromApi()
     }
 
     override fun onResume() {
         super.onResume()
-        // Refresh data saat kembali ke halaman ini agar status favorit / keramaian terbaru termuat
         loadSpotsFromApi()
     }
 
@@ -138,8 +134,12 @@ class ExploreFragment : Fragment() {
                 binding.progressBar.visibility = View.GONE
                 Log.d("API_RESPONSE", "Response get_spots: $response")
                 try {
+                    if (response.isBlank()) {
+                        throw IllegalStateException("Respons get_spots.php kosong")
+                    }
                     // Parsing JSON menggunakan Gson
                     val spotResponse = Gson().fromJson(response, SpotListResponse::class.java)
+                        ?: throw IllegalStateException("Respons JSON get_spots.php kosong")
                     if (spotResponse.status == "success") {
                         spotList.clear()
                         spotList.addAll(spotResponse.data)
@@ -154,6 +154,7 @@ class ExploreFragment : Fragment() {
                         Toast.makeText(requireContext(), spotResponse.message, Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
+                    Log.e("API_RESPONSE", "Gagal membaca respons get_spots.php", e)
                     Toast.makeText(requireContext(), "Gagal membaca data: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             },

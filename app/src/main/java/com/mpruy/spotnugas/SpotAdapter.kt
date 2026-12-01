@@ -10,7 +10,6 @@ import com.mpruy.spotnugas.databinding.ItemSpotCardBinding
 import com.squareup.picasso.Picasso
 import java.text.NumberFormat
 import java.util.Locale
-import kotlin.text.toLong
 
 class SpotAdapter(
     private var spotList: List<Spot>,
@@ -87,7 +86,10 @@ class SpotAdapter(
         binding.btnFavorite.setOnClickListener {
             val newStatus = if (spot.isFavorite == 1) 0 else 1
             spot.isFavorite = newStatus
-            notifyItemChanged(position)
+            val currentPosition = holder.bindingAdapterPosition
+            if (currentPosition != RecyclerView.NO_POSITION) {
+                notifyItemChanged(currentPosition)
+            }
             onFavoriteToggle(spot, newStatus)
         }
 
