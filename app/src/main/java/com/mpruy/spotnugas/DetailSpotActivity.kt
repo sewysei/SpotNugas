@@ -47,7 +47,6 @@ class DetailSpotActivity : AppCompatActivity() {
 
         sharedPreferences = getSharedPreferences(LoginActivity.PREF_NAME, Context.MODE_PRIVATE)
 
-        // Ambil objek Spot yang dikirim via Explicit Intent
         currentSpot = intent.getSerializableExtra(EXTRA_SPOT) as? Spot
 
         if (currentSpot == null) {
@@ -68,14 +67,12 @@ class DetailSpotActivity : AppCompatActivity() {
             finish()
         }
 
-        // Muat data ulasan terbaru dari backend
         fetchLatestSpotDetails()
     }
 
     private fun setupViewData() {
         val spot = currentSpot ?: return
 
-        // 1. Load Foto dengan Picasso
         if (spot.imageUrl != null && spot.imageUrl != "") {
             binding.imgDetailPhoto.setImageResource(R.drawable.ic_coffee)
             val picasso = Picasso.Builder(this)
@@ -85,20 +82,17 @@ class DetailSpotActivity : AppCompatActivity() {
             binding.imgDetailPhoto.setImageResource(R.drawable.ic_coffee)
         }
 
-        // 2. Info Teks Dasar
         binding.tvDetailName.text = spot.name
         binding.tvDetailArea.text = "Kecamatan " + spot.area
-        binding.tvDetailAddress.text = "📍 " + spot.address
+        binding.tvDetailAddress.text = spot.address
         if (spot.description.isEmpty()) {
             binding.tvDetailDescription.text = "Belum ada deskripsi mendalam untuk spot ini."
         } else {
             binding.tvDetailDescription.text = spot.description
         }
 
-        // 3. Format Harga Rupiah
         binding.tvDetailMinOrder.text = "Min. Order: Rp ${spot.minOrderPrice}"
 
-        // 4. Spesifikasi & Fasilitas
         binding.tvDetailWifi.text = "Kecepatan Wi-Fi: " + spot.wifiSpeed
         binding.tvDetailColokan.text = "Colokan Tiap Meja: " + if (spot.hasPowerOutlets == 1) "Tersedia" else "Terbatas/Tidak Ada"
         binding.tvDetailSuasana.text = "Suasana Tempat: " + spot.suasana
@@ -106,7 +100,6 @@ class DetailSpotActivity : AppCompatActivity() {
         binding.tvDetail24Jam.text = "Jam Operasional: " + if (spot.is24Hours == 1) "Buka 24 Jam Nonstop" else "Jam Operasional Reguler"
         binding.tvDetailParkir.text = "Parkir: " + if (spot.hasFreeParking == 1) "Gratis & Luas" else "Berbayar / Terbatas"
 
-        // 5. Featured / Voucher Banner
         if (spot.isFeatured == 1 && spot.discountVoucher != null && spot.discountVoucher != "") {
             binding.cardDetailVoucher.visibility = View.VISIBLE
             binding.tvDetailVoucherText.text = "VOUCHER SPOTNUGAS: " + spot.discountVoucher
@@ -175,14 +168,9 @@ class DetailSpotActivity : AppCompatActivity() {
         binding.spReviewRating.adapter = spinnerAdapter
     }
 
-    /**
-     * IMPLICIT INTENT 1: Navigasi Google Maps
-     * IMPLICIT INTENT 2: Share WhatsApp / Sosmed
-     */
     private fun setupImplicitIntents() {
         val spot = currentSpot ?: return
 
-        // 1. Implicit Intent Google Maps
         binding.btnOpenMaps.setOnClickListener {
             val mapsUrl = "https://www.google.com/maps/search/?api=1&query=${spot.name},${spot.address}"
             val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl))
@@ -194,7 +182,6 @@ class DetailSpotActivity : AppCompatActivity() {
             }
         }
 
-        // 2. Implicit Intent Share (ACTION_SEND)
         binding.btnShare.setOnClickListener {
             val shareText = "Yuk nugas bareng di ${spot.name}!\n\n" +
                     "📍 Alamat: ${spot.address} (${spot.area})\n" +
@@ -213,9 +200,7 @@ class DetailSpotActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Update Status Keramaian via Volley POST ke update_crowd.php
-     */
+
     private fun setupCrowdStatusButtons() {
         binding.btnSetSepi.setOnClickListener { updateCrowdApi("Sepi") }
         binding.btnSetSedang.setOnClickListener { updateCrowdApi("Sedang") }
@@ -259,9 +244,6 @@ class DetailSpotActivity : AppCompatActivity() {
         requestQueue.add(request)
     }
 
-    /**
-     * Tambah Ulasan via Volley POST ke add_review.php
-     */
     private fun setupAddReviewAction() {
         binding.btnSubmitReview.setOnClickListener {
             addReview()
@@ -273,7 +255,6 @@ class DetailSpotActivity : AppCompatActivity() {
         val comment = binding.edtReviewComment.text.toString().trim()
         val userName = sharedPreferences.getString(LoginActivity.KEY_USERNAME, "Pengunjung") ?: "Pengunjung"
 
-        // Hitung nilai rating dari pilihan spinner (5 Bintang = 5, dst)
         val selectedPosition = binding.spReviewRating.selectedItemPosition
         val rating = 5 - selectedPosition
 
@@ -297,7 +278,6 @@ class DetailSpotActivity : AppCompatActivity() {
                         Toast.makeText(this, "Ulasan berhasil dikirim!", Toast.LENGTH_SHORT).show()
                         binding.edtReviewComment.text?.clear()
 
-                        // Tambahkan ulasan baru langsung ke list RecyclerView secara responsif
                         val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
                         val newReview = Review(
                             id = 0,
@@ -336,9 +316,6 @@ class DetailSpotActivity : AppCompatActivity() {
         requestQueue.add(request)
     }
 
-    /**
-     * Bookmark / Favorit via Volley POST ke toggle_favorite.php
-     */
     private fun setupFavoriteAction() {
         binding.btnDetailFavorite.setOnClickListener {
             toggleFavorite()
@@ -384,9 +361,6 @@ class DetailSpotActivity : AppCompatActivity() {
         requestQueue.add(request)
     }
 
-    /**
-     * Muat ulang data terbaru (ulasan & status keramaian) dari get_spots.php
-     */
     private fun fetchLatestSpotDetails() {
         val spot = currentSpot ?: return
 

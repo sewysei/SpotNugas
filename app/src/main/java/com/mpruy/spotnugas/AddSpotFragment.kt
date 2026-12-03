@@ -164,7 +164,7 @@ class AddSpotFragment : Fragment() {
                 params["description"] = description
                 params["min_order_price"] = minPrice
                 params["suasana"] = suasana
-                params["crowd_status"] = "Sedang" // Default status keramaian saat dibuat
+                params["crowd_status"] = "Sedang"
                 params["wifi_speed"] = wifiSpeed
                 params["has_power_outlets"] = hasPowerOutlets
                 params["has_fast_wifi"] = hasFastWifi
