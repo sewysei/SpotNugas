@@ -7,8 +7,8 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
-import com.mpruy.spotnugas.MainViewPagerAdapter
 import com.mpruy.spotnugas.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
@@ -25,71 +25,57 @@ class MainActivity : AppCompatActivity() {
         setupViewPagerWithBottomNav()
         setupLogoutAction()
     }
+
     private fun setupGreeting() {
         val username = sharedPreferences.getString(LoginActivity.KEY_USERNAME, "Teman Nugas") ?: "Teman Nugas"
-        binding.tvUserGreeting.text = "Halo, $username! ☕"
+        binding.tvUserGreeting.text = "Halo, $username!"
     }
 
     private fun setupViewPagerWithBottomNav() {
-        val adapter = MainViewPagerAdapter(this)
-        binding.viewPager.adapter = adapter
-
-        binding.viewPager.offscreenPageLimit = 2
+        val fragments: ArrayList<Fragment> = ArrayList()
+        fragments.add(ExploreFragment())
+        fragments.add(AddSpotFragment())
+        fragments.add(FavoriteFragment())
+        binding.viewPager.adapter = MainViewPagerAdapter(this, fragments)
 
         binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
-                super.onPageSelected(position)
-                val targetItemId = when (position) {
-                    0 -> R.id.menu_explore
-                    1 -> R.id.menu_add
-                    2 -> R.id.menu_favorite
-                    else -> R.id.menu_explore
-                }
-                if (binding.bottomNavigation.selectedItemId != targetItemId) {
-                    binding.bottomNavigation.selectedItemId = targetItemId
-                }
+                binding.bottomNavigation.selectedItemId = binding.bottomNavigation.menu.getItem(position).itemId
             }
         })
 
         binding.bottomNavigation.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.menu_explore -> {
-                    binding.viewPager.currentItem = 0
-                    true
-                }
-                R.id.menu_add -> {
-                    binding.viewPager.currentItem = 1
-                    true
-                }
-                R.id.menu_favorite -> {
-                    binding.viewPager.currentItem = 2
-                    true
-                }
-                else -> false
+            binding.viewPager.currentItem = when (item.itemId) {
+                R.id.menu_explore -> 0
+                R.id.menu_add -> 1
+                R.id.menu_favorite -> 2
+                else -> 0
             }
+            true
         }
     }
 
     private fun setupLogoutAction() {
         binding.btnLogout.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Keluar Akun")
-                .setMessage("Apakah kamu yakin ingin keluar dari SpotNugas?")
-                .setPositiveButton("Ya, Keluar") { _, _ ->
-                    // Hapus data sesi SharedPreferences
-                    val editor = sharedPreferences.edit()
-                    editor.clear()
-                    editor.apply()
-
-                    Toast.makeText(this, "Berhasil keluar.", Toast.LENGTH_SHORT).show()
-
-                    // Navigasi Explicit Intent ke LoginActivity dan tutup MainActivity
-                    val intent = Intent(this, LoginActivity::class.java)
-                    startActivity(intent)
-                    finish()
-                }
-                .setNegativeButton("Batal", null)
-                .show()
+            val builder = AlertDialog.Builder(this)
+            builder.setTitle("Keluar dari SpotNugas")
+            builder.setMessage("Apakah kamu yakin ingin keluar dari SpotNugas?")
+            builder.setPositiveButton("Ya, Keluar") { dialog, _ ->
+                val editor = sharedPreferences.edit()
+                editor.putBoolean(LoginActivity.KEY_IS_LOGGED_IN, false)
+                editor.putString(LoginActivity.KEY_USERNAME, "")
+                editor.putString(LoginActivity.KEY_CAMPUS, "")
+                editor.apply()
+                dialog.dismiss()
+                Toast.makeText(this, "Berhasil keluar.", Toast.LENGTH_SHORT).show()
+                val intent = Intent(this, LoginActivity::class.java)
+                startActivity(intent)
+                finish()
+            }
+            builder.setNegativeButton("Batal") { dialog, _ ->
+                dialog.dismiss()
+            }
+            builder.create().show()
         }
     }
 }

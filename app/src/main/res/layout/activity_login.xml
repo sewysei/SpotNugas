@@ -2,15 +2,14 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_light"
-    tools:context=".LoginActivity">
+    android:background="@color/background_light">
 
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:fillViewport="true"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -21,20 +20,17 @@
             android:layout_height="wrap_content"
             android:padding="24dp">
 
-            <!-- Ilustrasi / Logo Kopi -->
             <ImageView
                 android:id="@+id/imgLogo"
                 android:layout_width="88dp"
                 android:layout_height="88dp"
                 android:layout_marginTop="48dp"
-                android:background="@drawable/ic_coffee"
-                android:backgroundTint="@color/primary_coffee"
+                android:src="@drawable/ic_coffee_logo"
                 android:contentDescription="SpotNugas Logo"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <!-- Judul Aplikasi -->
             <TextView
                 android:id="@+id/tvAppTitle"
                 android:layout_width="wrap_content"
@@ -48,7 +44,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/imgLogo" />
 
-            <!-- Subtitle -->
             <TextView
                 android:id="@+id/tvSubtitle"
                 android:layout_width="0dp"
@@ -62,10 +57,9 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvAppTitle" />
 
-            <!-- CardView Form Login -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardLoginForm"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 app:cardBackgroundColor="@color/surface_card"
@@ -93,24 +87,19 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Masukkan identitasmu untuk mulai berbagi ulasan dan rekomendasi spot."
+                        android:text="Masukkan namamu agar identitasmu tersimpan di aplikasi ini."
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 
-                    <!-- Input Nama / Username (OutlinedBox) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilUsername"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="20dp"
-                        android:hint="Nama Lengkap / Panggilan"
-                        app:boxStrokeColor="@color/primary_coffee"
-                        app:hintTextColor="@color/primary_coffee"
-                        app:startIconDrawable="@drawable/ic_explore"
-                        app:startIconTint="@color/primary_coffee">
+                        android:hint="Nama Lengkap / Panggilan">
 
-                        <com.google.android.material.textfield.TextInputEditText
+                        <EditText
                             android:id="@+id/edtUsername"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -119,18 +108,15 @@
                             android:textColor="@color/text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Input Asal Kampus / Instansi (Opsional) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilCampus"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:hint="Kampus / Pekerjaan (cth: Mahasiswa UB)"
-                        app:boxStrokeColor="@color/primary_coffee"
-                        app:hintTextColor="@color/primary_coffee">
+                        android:hint="Kampus / Pekerjaan (opsional)">
 
-                        <com.google.android.material.textfield.TextInputEditText
+                        <EditText
                             android:id="@+id/edtCampus"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -139,7 +125,6 @@
                             android:textColor="@color/text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Button Masuk -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnLogin"
                         android:layout_width="match_parent"
@@ -147,7 +132,6 @@
                         android:layout_marginTop="24dp"
                         android:backgroundTint="@color/primary_coffee"
                         android:text="Masuk ke SpotNugas"
-                        android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="16sp"
                         android:textStyle="bold"
@@ -160,15 +144,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:layout_marginBottom="16dp"
                 android:text="SpotNugas v1.0 • Project UAS NMP"
                 android:textColor="@color/text_hint"
                 android:textSize="12sp"
-                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardLoginForm"
-                app:layout_constraintVertical_bias="1.0" />
+                app:layout_constraintTop_toBottomOf="@id/cardLoginForm" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>

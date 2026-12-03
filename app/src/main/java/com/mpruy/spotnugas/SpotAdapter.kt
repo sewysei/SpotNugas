@@ -4,12 +4,9 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.mpruy.spotnugas.databinding.ItemSpotCardBinding
 import com.squareup.picasso.Picasso
-import java.text.NumberFormat
-import java.util.Locale
 
 class SpotAdapter(
     private var spotList: List<Spot>,
@@ -22,11 +19,28 @@ class SpotAdapter(
         notifyDataSetChanged()
     }
 
-    inner class SpotViewHolder(val binding: ItemSpotCardBinding) : RecyclerView.ViewHolder(binding.root)
+    fun updateFavoriteStatus(spot: Spot, newStatus: Int) {
+        spot.isFavorite = newStatus
+        notifyDataSetChanged()
+    }
+
+    class SpotViewHolder(val binding: ItemSpotCardBinding) : RecyclerView.ViewHolder(binding.root) {
+        lateinit var picasso: Picasso
+        var imageUrl: String? = null
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SpotViewHolder {
         val binding = ItemSpotCardBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return SpotViewHolder(binding)
+        val holder = SpotViewHolder(binding)
+        val builder = Picasso.Builder(parent.context)
+        builder.listener { _, uri, exception ->
+            exception.printStackTrace()
+            if (holder.imageUrl == uri.toString()) {
+                holder.binding.imgSpotPhoto.setImageResource(R.drawable.ic_coffee)
+            }
+        }
+        holder.picasso = builder.build()
+        return holder
     }
 
     override fun getItemCount(): Int = spotList.size
@@ -36,94 +50,78 @@ class SpotAdapter(
         val binding = holder.binding
         val context = holder.itemView.context
 
-        // 1. Tampilkan Nama, Area, Alamat
         binding.tvSpotName.text = spot.name
         binding.tvSpotArea.text = spot.area
         binding.tvSpotAddress.text = spot.address
 
-        // 2. Load Foto dengan Picasso (Wajib Picasso)
-        if (spot.imageUrl.isNotEmpty()) {
-            Picasso.get()
-                .load(spot.imageUrl)
-                .placeholder(R.drawable.ic_coffee)
-                .error(R.drawable.ic_coffee)
-                .into(binding.imgSpotPhoto)
+        holder.imageUrl = spot.imageUrl
+        if (spot.imageUrl != null && spot.imageUrl != "") {
+            binding.imgSpotPhoto.setImageResource(R.drawable.ic_coffee)
+            holder.picasso.load(spot.imageUrl).into(binding.imgSpotPhoto)
         } else {
+            holder.picasso.load(spot.imageUrl).into(binding.imgSpotPhoto)
             binding.imgSpotPhoto.setImageResource(R.drawable.ic_coffee)
         }
 
-        // 3. Status Keramaian (Sepi / Sedang / Ramai)
         binding.tvBadgeCrowd.text = spot.crowdStatus
         when (spot.crowdStatus) {
             "Sepi" -> {
-                binding.tvBadgeCrowd.setTextColor(ContextCompat.getColor(context, R.color.badge_sepi_text))
+                binding.tvBadgeCrowd.setTextColor(Color.parseColor("#059669"))
                 binding.tvBadgeCrowd.setBackgroundColor(Color.parseColor("#D1FAE5"))
             }
             "Sedang" -> {
-                binding.tvBadgeCrowd.setTextColor(ContextCompat.getColor(context, R.color.badge_sedang_text))
+                binding.tvBadgeCrowd.setTextColor(Color.parseColor("#D97706"))
                 binding.tvBadgeCrowd.setBackgroundColor(Color.parseColor("#FEF3C7"))
             }
             "Ramai" -> {
-                binding.tvBadgeCrowd.setTextColor(ContextCompat.getColor(context, R.color.badge_ramai_text))
+                binding.tvBadgeCrowd.setTextColor(Color.parseColor("#DC2626"))
                 binding.tvBadgeCrowd.setBackgroundColor(Color.parseColor("#FEE2E2"))
             }
             else -> {
-                binding.tvBadgeCrowd.setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                binding.tvBadgeCrowd.setTextColor(Color.parseColor("#475569"))
                 binding.tvBadgeCrowd.setBackgroundColor(Color.parseColor("#F1F5F9"))
             }
         }
 
-        // 4. Status Favorit
+        binding.btnFavorite.isEnabled = true
         val isFav = spot.isFavorite == 1
         if (isFav) {
-            binding.btnFavorite.setImageResource(R.drawable.ic_favorite)
-            binding.btnFavorite.setColorFilter(ContextCompat.getColor(context, R.color.badge_ramai_text))
+            binding.btnFavorite.setImageResource(R.drawable.ic_favorite_card_active)
         } else {
-            binding.btnFavorite.setImageResource(R.drawable.ic_favorite_border)
-            binding.btnFavorite.setColorFilter(Color.WHITE)
+            binding.btnFavorite.setImageResource(R.drawable.ic_favorite_card_border)
         }
 
         binding.btnFavorite.setOnClickListener {
             val newStatus = if (spot.isFavorite == 1) 0 else 1
-            spot.isFavorite = newStatus
-            val currentPosition = holder.bindingAdapterPosition
-            if (currentPosition != RecyclerView.NO_POSITION) {
-                notifyItemChanged(currentPosition)
-            }
+            binding.btnFavorite.isEnabled = false
             onFavoriteToggle(spot, newStatus)
         }
 
-        // 5. Featured / Voucher Diskon
-        if (spot.isFeatured == 1 && !spot.discountVoucher.isNullOrEmpty()) {
+        if (spot.isFeatured == 1 && spot.discountVoucher != null && spot.discountVoucher != "") {
             binding.layoutVoucher.visibility = View.VISIBLE
-            binding.tvDiscountVoucher.text = "★ " + spot.discountVoucher
+            binding.tvDiscountVoucher.text = spot.discountVoucher
         } else {
             binding.layoutVoucher.visibility = View.GONE
         }
 
-        // 6. Badges Fasilitas (Wi-Fi, Colokan, Suasana)
         binding.tvBadgeWifi.text = spot.wifiSpeed
         binding.tvBadgeSuasana.text = spot.suasana
         binding.layoutColokanBadge.visibility = if (spot.hasPowerOutlets == 1) View.VISIBLE else View.GONE
 
-        // 7. Format Harga Minimal Order (Rupiah)
-        val localeId = Locale("in", "ID")
-        val formatter = NumberFormat.getCurrencyInstance(localeId).apply {
-            maximumFractionDigits = 0
-        }
-        val formattedPrice = formatter.format(spot.minOrderPrice.toLong())
-        binding.tvMinOrderPrice.text = "Min. Order: $formattedPrice"
+        binding.tvMinOrderPrice.text = "Min. Order: Rp ${spot.minOrderPrice}"
 
-        // 8. Rating & Jumlah Review
         if (spot.reviews.isNotEmpty()) {
-            val avgRating = spot.reviews.map { it.rating }.average()
-            val formattedRating = String.format(Locale.US, "%.1f", avgRating)
+            var totalRating = 0
+            for (review in spot.reviews) {
+                totalRating += review.rating
+            }
+            val avgRating = totalRating.toDouble() / spot.reviews.size
+            val formattedRating = String.format("%.1f", avgRating)
             binding.tvRatingReviews.text = "$formattedRating (${spot.reviews.size} ulasan)"
         } else {
             binding.tvRatingReviews.text = "Belum ada ulasan"
         }
 
-        // 9. Klik Card -> Buka Detail
         holder.itemView.setOnClickListener {
             onItemClick(spot)
         }

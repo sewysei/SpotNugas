@@ -2,12 +2,14 @@ package com.mpruy.spotnugas
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.android.volley.RequestQueue
 import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
@@ -16,27 +18,31 @@ import com.mpruy.spotnugas.databinding.FragmentFavoriteBinding
 
 class FavoriteFragment : Fragment() {
 
-    private var _binding: FragmentFavoriteBinding? = null
-    private val binding get() = _binding!!
-
+    private lateinit var binding: FragmentFavoriteBinding
     private lateinit var favoriteAdapter: SpotAdapter
+    private lateinit var requestQueue: RequestQueue
     private val favoriteSpots = mutableListOf<Spot>()
+    private val gson = Gson()
+    private val spotRequestTag = "favorite_spots"
+    private val favoriteRequestTag = "favorite_toggle"
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentFavoriteBinding.inflate(inflater, container, false)
+        binding = FragmentFavoriteBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        requestQueue = Volley.newRequestQueue(requireContext())
         setupRecyclerView()
     }
 
     override fun onResume() {
         super.onResume()
+        favoriteAdapter.notifyDataSetChanged()
         loadFavoriteSpots()
     }
 
@@ -44,56 +50,60 @@ class FavoriteFragment : Fragment() {
         favoriteAdapter = SpotAdapter(
             favoriteSpots,
             onItemClick = { selectedSpot ->
-                val intent = Intent(requireContext(), DetailSpotActivity::class.java).apply {
-                    putExtra(DetailSpotActivity.EXTRA_SPOT, selectedSpot)
-                }
+                val intent = Intent(requireContext(), DetailSpotActivity::class.java)
+                intent.putExtra(DetailSpotActivity.EXTRA_SPOT, selectedSpot)
                 startActivity(intent)
             },
             onFavoriteToggle = { spot, newStatus ->
-                toggleFavoriteApi(spot.id, newStatus)
+                toggleFavoriteApi(spot, newStatus)
             }
         )
 
-        binding.rvFavorites.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = favoriteAdapter
-        }
+        binding.rvFavorites.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvFavorites.adapter = favoriteAdapter
     }
-
-    /**
-     * Memuat daftar spot favorit dari get_spots.php dengan parameter is_favorite = 1
-     */
     private fun loadFavoriteSpots() {
-        binding.progressBarFav.visibility = View.VISIBLE
+        requestQueue.cancelAll(spotRequestTag)
+        binding.tvLoadingStatusFav.visibility = View.VISIBLE
         binding.layoutEmptyState.visibility = View.GONE
 
         val request = object : StringRequest(
             Method.POST,
             ApiConfig.GET_SPOTS,
             Response.Listener { response ->
-                binding.progressBarFav.visibility = View.GONE
-                try {
-                    val spotResponse = Gson().fromJson(response, SpotListResponse::class.java)
-                    if (spotResponse.status == "success") {
-                        favoriteSpots.clear()
-                        favoriteSpots.addAll(spotResponse.data)
-                        favoriteAdapter.updateData(favoriteSpots)
+                binding.tvLoadingStatusFav.visibility = View.GONE
+                if (response.isEmpty()) {
+                    showLoadError("Respons server kosong")
+                } else {
+                    try {
+                        val spotResponse = gson.fromJson(response, SpotListResponse::class.java)
+                        if (spotResponse != null && spotResponse.status == "success") {
+                            favoriteSpots.clear()
+                            favoriteSpots.addAll(spotResponse.data)
+                            favoriteAdapter.updateData(favoriteSpots)
 
-                        if (favoriteSpots.isEmpty()) {
-                            binding.layoutEmptyState.visibility = View.VISIBLE
+                            binding.tvFavoriteStateTitle.text = "Belum Ada Kafe Favorit"
+                            binding.tvFavoriteStateDescription.text = "Klik ikon hati pada kartu kafe di halaman Jelajah untuk menyimpannya di sini."
+                            if (favoriteSpots.isEmpty()) {
+                                binding.layoutEmptyState.visibility = View.VISIBLE
+                            } else {
+                                binding.layoutEmptyState.visibility = View.GONE
+                            }
+                        } else if (spotResponse != null) {
+                            showLoadError(spotResponse.message)
                         } else {
-                            binding.layoutEmptyState.visibility = View.GONE
+                            showLoadError("Respons server kosong")
                         }
-                    } else {
-                        Toast.makeText(requireContext(), spotResponse.message, Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Log.e("FavoriteFragment", "Gagal membaca daftar favorit", e)
+                        showLoadError("Gagal membaca data dari server")
                     }
-                } catch (e: Exception) {
-                    Toast.makeText(requireContext(), "Gagal membaca data: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             },
             Response.ErrorListener { error ->
-                binding.progressBarFav.visibility = View.GONE
-                Toast.makeText(requireContext(), "Koneksi ke server gagal: ${error.message}", Toast.LENGTH_SHORT).show()
+                binding.tvLoadingStatusFav.visibility = View.GONE
+                Log.e("FavoriteFragment", "Gagal mengambil daftar favorit", error)
+                showLoadError("Koneksi ke server gagal")
             }
         ) {
             override fun getParams(): MutableMap<String, String> {
@@ -103,39 +113,69 @@ class FavoriteFragment : Fragment() {
             }
         }
 
-        Volley.newRequestQueue(requireContext()).add(request)
+        request.tag = spotRequestTag
+        requestQueue.add(request)
     }
 
-    /**
-     * Menghapus atau menambah status favorit via API
-     */
-    private fun toggleFavoriteApi(spotId: Int, isFavorite: Int) {
+    private fun showLoadError(message: String) {
+        favoriteSpots.clear()
+        favoriteAdapter.updateData(favoriteSpots)
+        binding.tvFavoriteStateTitle.text = "Gagal Memuat Favorit"
+        binding.tvFavoriteStateDescription.text = message
+        binding.layoutEmptyState.visibility = View.VISIBLE
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+    }
+    private fun toggleFavoriteApi(spot: Spot, isFavorite: Int) {
         val request = object : StringRequest(
             Method.POST,
             ApiConfig.TOGGLE_FAVORITE,
             Response.Listener { response ->
-                // Jika status dihapus dari favorit (0), reload list
-                if (isFavorite == 0) {
-                    loadFavoriteSpots()
+                try {
+                    val apiResponse = gson.fromJson(response, BaseApiResponse::class.java)
+                    if (apiResponse != null && apiResponse.status == "success") {
+                        favoriteAdapter.updateFavoriteStatus(spot, isFavorite)
+                        Toast.makeText(requireContext(), apiResponse.message, Toast.LENGTH_SHORT).show()
+                        if (isFavorite == 0) {
+                            loadFavoriteSpots()
+                        }
+                    } else if (apiResponse != null) {
+                        favoriteAdapter.updateFavoriteStatus(spot, spot.isFavorite)
+                        Toast.makeText(requireContext(), apiResponse.message, Toast.LENGTH_SHORT).show()
+                    } else {
+                        favoriteAdapter.updateFavoriteStatus(spot, spot.isFavorite)
+                        Toast.makeText(requireContext(), "Respons server kosong", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e("FavoriteFragment", "Gagal membaca respons favorit", e)
+                    favoriteAdapter.updateFavoriteStatus(spot, spot.isFavorite)
+                    Toast.makeText(requireContext(), "Gagal membaca respons server", Toast.LENGTH_SHORT).show()
                 }
             },
             Response.ErrorListener { error ->
+                favoriteAdapter.updateFavoriteStatus(spot, spot.isFavorite)
                 Toast.makeText(requireContext(), "Gagal mengubah status favorit: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         ) {
             override fun getParams(): MutableMap<String, String> {
                 val params = HashMap<String, String>()
-                params["spot_id"] = spotId.toString()
+                params["spot_id"] = spot.id.toString()
                 params["is_favorite"] = isFavorite.toString()
                 return params
             }
         }
 
-        Volley.newRequestQueue(requireContext()).add(request)
+        request.tag = favoriteRequestTag
+        requestQueue.add(request)
+    }
+
+    override fun onStop() {
+        requestQueue.cancelAll(spotRequestTag)
+        requestQueue.cancelAll(favoriteRequestTag)
+        super.onStop()
     }
 
     override fun onDestroyView() {
+        binding.rvFavorites.adapter = null
         super.onDestroyView()
-        _binding = null
     }
 }

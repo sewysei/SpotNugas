@@ -14,7 +14,7 @@ class ReviewAdapter(
         notifyDataSetChanged()
     }
 
-    inner class ReviewViewHolder(val binding: ItemReviewCardBinding) : RecyclerView.ViewHolder(binding.root)
+    class ReviewViewHolder(val binding: ItemReviewCardBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReviewViewHolder {
         val binding = ItemReviewCardBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -28,11 +28,14 @@ class ReviewAdapter(
         val binding = holder.binding
 
         binding.tvReviewerName.text = review.userName
-        binding.tvReviewDate.text = review.createdAt.ifEmpty { "Baru saja" }
+        if (review.createdAt.isEmpty()) {
+            binding.tvReviewDate.text = "Baru saja"
+        } else {
+            binding.tvReviewDate.text = review.createdAt
+        }
         binding.tvReviewRating.text = review.rating.toString()
         binding.tvReviewComment.text = review.comment
 
-        // Ambil huruf pertama nama untuk inisial avatar
         val initial = if (review.userName.isNotEmpty()) {
             review.userName.first().uppercase()
         } else {

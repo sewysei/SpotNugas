@@ -6,19 +6,19 @@ import android.content.SharedPreferences
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.android.volley.RequestQueue
 import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
 import com.google.gson.Gson
 import com.mpruy.spotnugas.databinding.ActivityDetailSpotBinding
 import com.squareup.picasso.Picasso
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -28,6 +28,9 @@ class DetailSpotActivity : AppCompatActivity() {
     private lateinit var binding: ActivityDetailSpotBinding
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var reviewAdapter: ReviewAdapter
+    private lateinit var requestQueue: RequestQueue
+    private val gson = Gson()
+    private val requestTag = "detail_spot"
 
     private var currentSpot: Spot? = null
     private val reviewList = mutableListOf<Review>()
@@ -40,6 +43,7 @@ class DetailSpotActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDetailSpotBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        requestQueue = Volley.newRequestQueue(this)
 
         sharedPreferences = getSharedPreferences(LoginActivity.PREF_NAME, Context.MODE_PRIVATE)
 
@@ -72,12 +76,11 @@ class DetailSpotActivity : AppCompatActivity() {
         val spot = currentSpot ?: return
 
         // 1. Load Foto dengan Picasso
-        if (spot.imageUrl.isNotEmpty()) {
-            Picasso.get()
-                .load(spot.imageUrl)
-                .placeholder(R.drawable.ic_coffee)
-                .error(R.drawable.ic_coffee)
-                .into(binding.imgDetailPhoto)
+        if (spot.imageUrl != null && spot.imageUrl != "") {
+            binding.imgDetailPhoto.setImageResource(R.drawable.ic_coffee)
+            val picasso = Picasso.Builder(this)
+            picasso.listener { _, _, exception -> exception.printStackTrace() }
+            picasso.build().load(spot.imageUrl).into(binding.imgDetailPhoto)
         } else {
             binding.imgDetailPhoto.setImageResource(R.drawable.ic_coffee)
         }
@@ -85,26 +88,28 @@ class DetailSpotActivity : AppCompatActivity() {
         // 2. Info Teks Dasar
         binding.tvDetailName.text = spot.name
         binding.tvDetailArea.text = "Kecamatan " + spot.area
-        binding.tvDetailAddress.text = spot.address
-        binding.tvDetailDescription.text = spot.description.ifEmpty { "Belum ada deskripsi mendalam untuk spot ini." }
+        binding.tvDetailAddress.text = "📍 " + spot.address
+        if (spot.description.isEmpty()) {
+            binding.tvDetailDescription.text = "Belum ada deskripsi mendalam untuk spot ini."
+        } else {
+            binding.tvDetailDescription.text = spot.description
+        }
 
         // 3. Format Harga Rupiah
-        val localeId = Locale("in", "ID")
-        val formatter = NumberFormat.getCurrencyInstance(localeId).apply { maximumFractionDigits = 0 }
-        binding.tvDetailMinOrder.text = "☕ Min. Order: ${formatter.format(spot.minOrderPrice.toLong())}"
+        binding.tvDetailMinOrder.text = "Min. Order: Rp ${spot.minOrderPrice}"
 
         // 4. Spesifikasi & Fasilitas
-        binding.tvDetailWifi.text = "⚡ Kecepatan Wi-Fi: " + spot.wifiSpeed
-        binding.tvDetailColokan.text = "🔌 Colokan Tiap Meja: " + if (spot.hasPowerOutlets == 1) "Tersedia" else "Terbatas/Tidak Ada"
-        binding.tvDetailSuasana.text = "🎧 Suasana Tempat: " + spot.suasana
-        binding.tvDetailMushola.text = "🕌 Mushola: " + if (spot.hasMushola == 1) "Tersedia & Bersih" else "Tidak Tersedia"
-        binding.tvDetail24Jam.text = "🕒 Jam Operasional: " + if (spot.is24Hours == 1) "Buka 24 Jam Nonstop" else "Jam Operasional Reguler"
-        binding.tvDetailParkir.text = "🚗 Parkir: " + if (spot.hasFreeParking == 1) "Gratis & Luas" else "Berbayar / Terbatas"
+        binding.tvDetailWifi.text = "Kecepatan Wi-Fi: " + spot.wifiSpeed
+        binding.tvDetailColokan.text = "Colokan Tiap Meja: " + if (spot.hasPowerOutlets == 1) "Tersedia" else "Terbatas/Tidak Ada"
+        binding.tvDetailSuasana.text = "Suasana Tempat: " + spot.suasana
+        binding.tvDetailMushola.text = "Mushola: " + if (spot.hasMushola == 1) "Tersedia & Bersih" else "Tidak Tersedia"
+        binding.tvDetail24Jam.text = "Jam Operasional: " + if (spot.is24Hours == 1) "Buka 24 Jam Nonstop" else "Jam Operasional Reguler"
+        binding.tvDetailParkir.text = "Parkir: " + if (spot.hasFreeParking == 1) "Gratis & Luas" else "Berbayar / Terbatas"
 
         // 5. Featured / Voucher Banner
-        if (spot.isFeatured == 1 && !spot.discountVoucher.isNullOrEmpty()) {
+        if (spot.isFeatured == 1 && spot.discountVoucher != null && spot.discountVoucher != "") {
             binding.cardDetailVoucher.visibility = View.VISIBLE
-            binding.tvDetailVoucherText.text = "★ VOUCHER SPOTNUGAS: " + spot.discountVoucher
+            binding.tvDetailVoucherText.text = "VOUCHER SPOTNUGAS: " + spot.discountVoucher
         } else {
             binding.cardDetailVoucher.visibility = View.GONE
         }
@@ -117,15 +122,15 @@ class DetailSpotActivity : AppCompatActivity() {
         binding.tvDetailCrowdBadge.text = "Kondisi: $status"
         when (status) {
             "Sepi" -> {
-                binding.tvDetailCrowdBadge.setTextColor(ContextCompat.getColor(this, R.color.badge_sepi_text))
+                binding.tvDetailCrowdBadge.setTextColor(Color.parseColor("#059669"))
                 binding.tvDetailCrowdBadge.setBackgroundColor(Color.parseColor("#D1FAE5"))
             }
             "Sedang" -> {
-                binding.tvDetailCrowdBadge.setTextColor(ContextCompat.getColor(this, R.color.badge_sedang_text))
+                binding.tvDetailCrowdBadge.setTextColor(Color.parseColor("#D97706"))
                 binding.tvDetailCrowdBadge.setBackgroundColor(Color.parseColor("#FEF3C7"))
             }
             "Ramai" -> {
-                binding.tvDetailCrowdBadge.setTextColor(ContextCompat.getColor(this, R.color.badge_ramai_text))
+                binding.tvDetailCrowdBadge.setTextColor(Color.parseColor("#DC2626"))
                 binding.tvDetailCrowdBadge.setBackgroundColor(Color.parseColor("#FEE2E2"))
             }
         }
@@ -134,10 +139,8 @@ class DetailSpotActivity : AppCompatActivity() {
     private fun updateFavoriteIconUI(isFav: Boolean) {
         if (isFav) {
             binding.btnDetailFavorite.setImageResource(R.drawable.ic_favorite)
-            binding.btnDetailFavorite.setColorFilter(ContextCompat.getColor(this, R.color.badge_ramai_text))
         } else {
             binding.btnDetailFavorite.setImageResource(R.drawable.ic_favorite_border)
-            binding.btnDetailFavorite.setColorFilter(Color.WHITE)
         }
     }
 
@@ -166,8 +169,9 @@ class DetailSpotActivity : AppCompatActivity() {
     }
 
     private fun setupRatingSpinner() {
-        val ratingOptions = arrayOf("5 Bintang ⭐⭐⭐⭐⭐", "4 Bintang ⭐⭐⭐⭐", "3 Bintang ⭐⭐⭐", "2 Bintang ⭐⭐", "1 Bintang ⭐")
-        val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, ratingOptions)
+        val ratingOptions = arrayOf("5 Bintang", "4 Bintang", "3 Bintang", "2 Bintang", "1 Bintang")
+        val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, ratingOptions)
+        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         binding.spReviewRating.adapter = spinnerAdapter
     }
 
@@ -180,34 +184,32 @@ class DetailSpotActivity : AppCompatActivity() {
 
         // 1. Implicit Intent Google Maps
         binding.btnOpenMaps.setOnClickListener {
-            val query = Uri.encode("${spot.name}, ${spot.address}")
-            val gmmIntentUri = Uri.parse("geo:0,0?q=$query")
-            val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+            val mapsUrl = "https://www.google.com/maps/search/?api=1&query=${spot.name},${spot.address}"
+            val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl))
             try {
                 startActivity(mapIntent)
             } catch (e: Exception) {
-                // Fallback jika tidak ada aplikasi peta khusus
-                val webMapsIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$query"))
-                startActivity(webMapsIntent)
+                Log.e("DetailSpot", "Gagal membuka peta", e)
+                Toast.makeText(this, "Peta tidak dapat dibuka. Periksa aplikasi peta atau browser", Toast.LENGTH_SHORT).show()
             }
         }
 
         // 2. Implicit Intent Share (ACTION_SEND)
         binding.btnShare.setOnClickListener {
-            val shareText = "Yuk nugas bareng di *${spot.name}*!\n\n" +
+            val shareText = "Yuk nugas bareng di ${spot.name}!\n\n" +
                     "📍 Alamat: ${spot.address} (${spot.area})\n" +
-                    "⚡ Wi-Fi: ${spot.wifiSpeed}\n" +
-                    "🔌 Colokan: ${if (spot.hasPowerOutlets == 1) "Ada di tiap meja" else "Terbatas"}\n" +
-                    "☕ Min. Order: Rp ${spot.minOrderPrice} | Suasana: ${spot.suasana}\n" +
-                    "Kondisi saat ini: *${spot.crowdStatus}*\n\n" +
-                    "Ditemukan via aplikasi SpotNugas 🚀"
+                    "Wi-Fi: ${spot.wifiSpeed}\n" +
+                    "Colokan: ${if (spot.hasPowerOutlets == 1) "Ada di tiap meja" else "Terbatas"}\n" +
+                    "Min. Order: Rp ${spot.minOrderPrice} | Suasana: ${spot.suasana}\n" +
+                    "Kondisi saat ini: ${spot.crowdStatus}\n\n" +
+                    "Ditemukan via aplikasi SpotNugas"
 
-            val shareIntent = Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_TEXT, shareText)
-                type = "text/plain"
-            }
-            startActivity(Intent.createChooser(shareIntent, "Bagikan spot nugas lewat..."))
+            val sendIntent = Intent()
+            sendIntent.action = Intent.ACTION_SEND
+            sendIntent.putExtra(Intent.EXTRA_TEXT, shareText)
+            sendIntent.type = "text/plain"
+            val shareIntent = Intent.createChooser(sendIntent, "Bagikan spot nugas lewat...")
+            startActivity(shareIntent)
         }
     }
 
@@ -227,9 +229,19 @@ class DetailSpotActivity : AppCompatActivity() {
             Method.POST,
             ApiConfig.UPDATE_CROWD,
             Response.Listener { response ->
-                spot.crowdStatus = newStatus
-                updateCrowdBadgeUI(newStatus)
-                Toast.makeText(this, "Terima kasih! Keramaian diperbarui menjadi $newStatus", Toast.LENGTH_SHORT).show()
+                try {
+                    val apiResponse = gson.fromJson(response, BaseApiResponse::class.java)
+                    if (apiResponse.status == "success") {
+                        spot.crowdStatus = newStatus
+                        updateCrowdBadgeUI(newStatus)
+                        Toast.makeText(this, "Terima kasih! Keramaian diperbarui menjadi $newStatus", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, apiResponse.message, Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e("DetailSpot", "Gagal membaca respons keramaian", e)
+                    Toast.makeText(this, "Gagal membaca respons server", Toast.LENGTH_SHORT).show()
+                }
             },
             Response.ErrorListener { error ->
                 Toast.makeText(this, "Gagal update keramaian: ${error.message}", Toast.LENGTH_SHORT).show()
@@ -243,7 +255,8 @@ class DetailSpotActivity : AppCompatActivity() {
             }
         }
 
-        Volley.newRequestQueue(this).add(request)
+        request.tag = requestTag
+        requestQueue.add(request)
     }
 
     /**
@@ -251,71 +264,76 @@ class DetailSpotActivity : AppCompatActivity() {
      */
     private fun setupAddReviewAction() {
         binding.btnSubmitReview.setOnClickListener {
-            val spot = currentSpot ?: return@setOnClickListener
-            val comment = binding.edtReviewComment.text.toString().trim()
-            val userName = sharedPreferences.getString(LoginActivity.KEY_USERNAME, "Pengunjung") ?: "Pengunjung"
-
-            // Hitung nilai rating dari pilihan spinner (5 Bintang = 5, dst)
-            val selectedPosition = binding.spReviewRating.selectedItemPosition
-            val rating = 5 - selectedPosition
-
-            if (comment.isEmpty()) {
-                binding.tilReviewComment.error = "Tulis sedikit ulasan mengenai tempat ini!"
-                binding.edtReviewComment.requestFocus()
-                return@setOnClickListener
-            } else {
-                binding.tilReviewComment.error = null
-            }
-
-            binding.btnSubmitReview.isEnabled = false
-
-            val request = object : StringRequest(
-                Method.POST,
-                ApiConfig.ADD_REVIEW,
-                Response.Listener { response ->
-                    binding.btnSubmitReview.isEnabled = true
-                    try {
-                        val apiResponse = Gson().fromJson(response, BaseApiResponse::class.java)
-                        if (apiResponse.status == "success") {
-                            Toast.makeText(this, "Ulasan berhasil dikirim!", Toast.LENGTH_SHORT).show()
-                            binding.edtReviewComment.text?.clear()
-
-                            // Tambahkan ulasan baru langsung ke list RecyclerView secara responsif
-                            val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-                            val newReview = Review(
-                                spotId = spot.id,
-                                userName = userName,
-                                rating = rating,
-                                comment = comment,
-                                createdAt = sdf.format(Date())
-                            )
-                            reviewList.add(0, newReview)
-                            reviewAdapter.updateReviews(reviewList)
-                            checkEmptyReviewsState()
-                        } else {
-                            Toast.makeText(this, apiResponse.message, Toast.LENGTH_SHORT).show()
-                        }
-                    } catch (e: Exception) {
-                        Toast.makeText(this, "Respon: $response", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                Response.ErrorListener { error ->
-                    binding.btnSubmitReview.isEnabled = true
-                    Toast.makeText(this, "Gagal mengirim ulasan: ${error.message}", Toast.LENGTH_SHORT).show()
-                }
-            ) {
-                override fun getParams(): MutableMap<String, String> {
-                    val params = HashMap<String, String>()
-                    params["spot_id"] = spot.id.toString()
-                    params["user_name"] = userName
-                    params["rating"] = rating.toString()
-                    params["comment"] = comment
-                    return params
-                }
-            }
-
-            Volley.newRequestQueue(this).add(request)
+            addReview()
         }
+    }
+
+    private fun addReview() {
+        val spot = currentSpot ?: return
+        val comment = binding.edtReviewComment.text.toString().trim()
+        val userName = sharedPreferences.getString(LoginActivity.KEY_USERNAME, "Pengunjung") ?: "Pengunjung"
+
+        // Hitung nilai rating dari pilihan spinner (5 Bintang = 5, dst)
+        val selectedPosition = binding.spReviewRating.selectedItemPosition
+        val rating = 5 - selectedPosition
+
+        if (comment.isEmpty()) {
+            binding.tilReviewComment.error = "Tulis sedikit ulasan mengenai tempat ini!"
+            return
+        } else {
+            binding.tilReviewComment.error = null
+        }
+
+        binding.btnSubmitReview.isEnabled = false
+
+        val request = object : StringRequest(
+            Method.POST,
+            ApiConfig.ADD_REVIEW,
+            Response.Listener { response ->
+                binding.btnSubmitReview.isEnabled = true
+                try {
+                    val apiResponse = gson.fromJson(response, BaseApiResponse::class.java)
+                    if (apiResponse.status == "success") {
+                        Toast.makeText(this, "Ulasan berhasil dikirim!", Toast.LENGTH_SHORT).show()
+                        binding.edtReviewComment.text?.clear()
+
+                        // Tambahkan ulasan baru langsung ke list RecyclerView secara responsif
+                        val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                        val newReview = Review(
+                            id = 0,
+                            spotId = spot.id,
+                            userName = userName,
+                            rating = rating,
+                            comment = comment,
+                            createdAt = sdf.format(Date())
+                        )
+                        reviewList.add(0, newReview)
+                        reviewAdapter.updateReviews(reviewList)
+                        checkEmptyReviewsState()
+                    } else {
+                        Toast.makeText(this, apiResponse.message, Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Respon: $response", Toast.LENGTH_SHORT).show()
+                }
+            },
+            Response.ErrorListener { error ->
+                binding.btnSubmitReview.isEnabled = true
+                Toast.makeText(this, "Gagal mengirim ulasan: ${error.message}", Toast.LENGTH_SHORT).show()
+            }
+        ) {
+            override fun getParams(): MutableMap<String, String> {
+                val params = HashMap<String, String>()
+                params["spot_id"] = spot.id.toString()
+                params["user_name"] = userName
+                params["rating"] = rating.toString()
+                params["comment"] = comment
+                return params
+            }
+        }
+
+        request.tag = requestTag
+        requestQueue.add(request)
     }
 
     /**
@@ -323,32 +341,47 @@ class DetailSpotActivity : AppCompatActivity() {
      */
     private fun setupFavoriteAction() {
         binding.btnDetailFavorite.setOnClickListener {
-            val spot = currentSpot ?: return@setOnClickListener
-            val newFavStatus = if (spot.isFavorite == 1) 0 else 1
-
-            val request = object : StringRequest(
-                Method.POST,
-                ApiConfig.TOGGLE_FAVORITE,
-                Response.Listener {
-                    spot.isFavorite = newFavStatus
-                    updateFavoriteIconUI(newFavStatus == 1)
-                    val msg = if (newFavStatus == 1) "Spot ditambahkan ke favorit!" else "Spot dihapus dari favorit"
-                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-                },
-                Response.ErrorListener { error ->
-                    Toast.makeText(this, "Gagal mengubah favorit: ${error.message}", Toast.LENGTH_SHORT).show()
-                }
-            ) {
-                override fun getParams(): MutableMap<String, String> {
-                    val params = HashMap<String, String>()
-                    params["spot_id"] = spot.id.toString()
-                    params["is_favorite"] = newFavStatus.toString()
-                    return params
-                }
-            }
-
-            Volley.newRequestQueue(this).add(request)
+            toggleFavorite()
         }
+    }
+
+    private fun toggleFavorite() {
+        val spot = currentSpot ?: return
+        val newFavStatus = if (spot.isFavorite == 1) 0 else 1
+
+        val request = object : StringRequest(
+            Method.POST,
+            ApiConfig.TOGGLE_FAVORITE,
+            Response.Listener { response ->
+                try {
+                    val apiResponse = gson.fromJson(response, BaseApiResponse::class.java)
+                    if (apiResponse.status == "success") {
+                        spot.isFavorite = newFavStatus
+                        updateFavoriteIconUI(newFavStatus == 1)
+                        val msg = if (newFavStatus == 1) "Spot ditambahkan ke favorit!" else "Spot dihapus dari favorit"
+                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, apiResponse.message, Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e("DetailSpot", "Gagal membaca respons favorit", e)
+                    Toast.makeText(this, "Gagal membaca respons server", Toast.LENGTH_SHORT).show()
+                }
+            },
+            Response.ErrorListener { error ->
+                Toast.makeText(this, "Gagal mengubah favorit: ${error.message}", Toast.LENGTH_SHORT).show()
+            }
+        ) {
+            override fun getParams(): MutableMap<String, String> {
+                val params = HashMap<String, String>()
+                params["spot_id"] = spot.id.toString()
+                params["is_favorite"] = newFavStatus.toString()
+                return params
+            }
+        }
+
+        request.tag = requestTag
+        requestQueue.add(request)
     }
 
     /**
@@ -362,25 +395,33 @@ class DetailSpotActivity : AppCompatActivity() {
             ApiConfig.GET_SPOTS,
             Response.Listener { response ->
                 try {
-                    val spotResponse = Gson().fromJson(response, SpotListResponse::class.java)
-                    if (spotResponse.status == "success" && spotResponse.data.isNotEmpty()) {
-                        val updatedSpot = spotResponse.data.first()
-                        currentSpot = updatedSpot
+                    val spotResponse = gson.fromJson(response, SpotListResponse::class.java)
+                    if (spotResponse.status == "success") {
+                        if (spotResponse.data.isNotEmpty()) {
+                            val updatedSpot = spotResponse.data.first()
+                            currentSpot = updatedSpot
 
-                        reviewList.clear()
-                        reviewList.addAll(updatedSpot.reviews)
-                        reviewAdapter.updateReviews(reviewList)
-                        checkEmptyReviewsState()
+                            reviewList.clear()
+                            reviewList.addAll(updatedSpot.reviews)
+                            reviewAdapter.updateReviews(reviewList)
+                            checkEmptyReviewsState()
 
-                        updateCrowdBadgeUI(updatedSpot.crowdStatus)
-                        updateFavoriteIconUI(updatedSpot.isFavorite == 1)
+                            updateCrowdBadgeUI(updatedSpot.crowdStatus)
+                            updateFavoriteIconUI(updatedSpot.isFavorite == 1)
+                        } else {
+                            Toast.makeText(this, "Data spot tidak ditemukan", Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        Toast.makeText(this, spotResponse.message, Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
-                    // Abaikan parsing error di latar belakang
+                    Log.e("DetailSpot", "Gagal membaca detail terbaru", e)
+                    Toast.makeText(this, "Gagal memuat detail terbaru", Toast.LENGTH_SHORT).show()
                 }
             },
-            Response.ErrorListener {
-                // Abaikan error di latar belakang
+            Response.ErrorListener { error ->
+                Log.e("DetailSpot", "Gagal mengambil detail terbaru", error)
+                Toast.makeText(this, "Gagal mengambil detail terbaru", Toast.LENGTH_SHORT).show()
             }
         ) {
             override fun getParams(): MutableMap<String, String> {
@@ -390,6 +431,17 @@ class DetailSpotActivity : AppCompatActivity() {
             }
         }
 
-        Volley.newRequestQueue(this).add(request)
+        request.tag = requestTag
+        requestQueue.add(request)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        binding.btnSubmitReview.isEnabled = true
+    }
+
+    override fun onStop() {
+        requestQueue.cancelAll(requestTag)
+        super.onStop()
     }
 }

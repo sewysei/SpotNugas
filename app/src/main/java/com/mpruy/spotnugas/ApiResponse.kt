@@ -10,10 +10,10 @@ data class SpotListResponse(
     val message: String,
 
     @SerializedName("total")
-    val total: Int = 0,
+    val total: Int,
 
     @SerializedName("data")
-    val data: List<Spot> = emptyList()
+    val data: List<Spot>
 )
 
 data class BaseApiResponse(

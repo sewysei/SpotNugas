@@ -1,13 +1,14 @@
 package com.mpruy.spotnugas
 
 import android.os.Bundle
-import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
+import com.android.volley.RequestQueue
 import com.android.volley.Response
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
@@ -16,27 +17,31 @@ import com.mpruy.spotnugas.databinding.FragmentAddSpotBinding
 
 class AddSpotFragment : Fragment() {
 
-    private var _binding:   FragmentAddSpotBinding? = null
-    private val binding get() = _binding!!
+    private lateinit var binding: FragmentAddSpotBinding
+    private val gson = Gson()
+    private lateinit var requestQueue: RequestQueue
+    private val requestTag = "tambah_spot"
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentAddSpotBinding.inflate(inflater, container, false)
+        binding = FragmentAddSpotBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        requestQueue = Volley.newRequestQueue(requireContext())
         setupAreaSpinner()
         setupSubmitButton()
     }
 
     private fun setupAreaSpinner() {
         val areas = arrayOf("Lowokwaru", "Klojen", "Sukun", "Blimbing", "Kedungkandang")
-        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, areas)
+        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, areas)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         binding.spAddArea.adapter = adapter
     }
 
@@ -51,60 +56,55 @@ class AddSpotFragment : Fragment() {
             val voucher = binding.edtVoucher.text.toString().trim()
             val area = binding.spAddArea.selectedItem.toString()
 
-            // Validasi Input Wajib
             if (name.isEmpty()) {
                 binding.tilSpotName.error = "Nama spot wajib diisi!"
-                binding.edtSpotName.requestFocus()
-                return@setOnClickListener
             } else {
                 binding.tilSpotName.error = null
             }
 
             if (address.isEmpty()) {
                 binding.tilAddress.error = "Alamat spot wajib diisi!"
-                binding.edtAddress.requestFocus()
-                return@setOnClickListener
             } else {
                 binding.tilAddress.error = null
             }
 
-            val suasana = when (binding.rgAddSuasana.checkedRadioButtonId) {
-                R.id.rbAddHening -> "Hening/Fokus"
-                R.id.rbAddRamai -> "Ramai"
-                else -> "Santai"
+            if (!name.isEmpty() && !address.isEmpty()) {
+                val suasana = when (binding.rgAddSuasana.checkedRadioButtonId) {
+                    R.id.rbAddHening -> "Hening/Fokus"
+                    R.id.rbAddRamai -> "Ramai"
+                    else -> "Santai"
+                }
+
+                val hasPowerOutlets = if (binding.cbAddColokan.isChecked) "1" else "0"
+                val hasFastWifi = if (binding.cbAddFastWifi.isChecked) "1" else "0"
+                val hasMushola = if (binding.cbAddMushola.isChecked) "1" else "0"
+                val is24Hours = if (binding.cbAdd24Jam.isChecked) "1" else "0"
+                val hasFreeParking = if (binding.cbAddParkir.isChecked) "1" else "0"
+                val isFeatured = if (binding.cbAddFeatured.isChecked) "1" else "0"
+                val minPrice = if (minPriceStr.isEmpty()) "15000" else minPriceStr
+                val wifiSpeedValue = if (wifiSpeed.isEmpty()) "50 Mbps" else wifiSpeed
+
+                submitSpotToApi(
+                    name = name,
+                    area = area,
+                    address = address,
+                    description = description,
+                    minPrice = minPrice,
+                    suasana = suasana,
+                    wifiSpeed = wifiSpeedValue,
+                    hasPowerOutlets = hasPowerOutlets,
+                    hasFastWifi = hasFastWifi,
+                    hasMushola = hasMushola,
+                    is24Hours = is24Hours,
+                    hasFreeParking = hasFreeParking,
+                    isFeatured = isFeatured,
+                    voucher = voucher,
+                    imageUrl = imageUrl
+                )
             }
-
-            val hasPowerOutlets = if (binding.cbAddColokan.isChecked) "1" else "0"
-            val hasFastWifi = if (binding.cbAddFastWifi.isChecked) "1" else "0"
-            val hasMushola = if (binding.cbAddMushola.isChecked) "1" else "0"
-            val is24Hours = if (binding.cbAdd24Jam.isChecked) "1" else "0"
-            val hasFreeParking = if (binding.cbAddParkir.isChecked) "1" else "0"
-            val isFeatured = if (binding.cbAddFeatured.isChecked) "1" else "0"
-
-            submitSpotToApi(
-                name = name,
-                area = area,
-                address = address,
-                description = description,
-                minPrice = minPriceStr.ifEmpty { "15000" },
-                suasana = suasana,
-                wifiSpeed = wifiSpeed.ifEmpty { "50 Mbps" },
-                hasPowerOutlets = hasPowerOutlets,
-                hasFastWifi = hasFastWifi,
-                hasMushola = hasMushola,
-                is24Hours = is24Hours,
-                hasFreeParking = hasFreeParking,
-                isFeatured = isFeatured,
-                voucher = voucher,
-                imageUrl = imageUrl
-            )
         }
     }
 
-    /**
-     * Mengirim data kafe baru via Volley StringRequest (POST)
-     * Mengoverride getParams() sesuai spesifikasi
-     */
     private fun submitSpotToApi(
         name: String,
         area: String,
@@ -122,34 +122,38 @@ class AddSpotFragment : Fragment() {
         voucher: String,
         imageUrl: String
     ) {
-        binding.progressSubmit.visibility = View.VISIBLE
+        binding.tvSubmitStatus.visibility = View.VISIBLE
         binding.btnSubmitSpot.isEnabled = false
 
         val request = object : StringRequest(
             Method.POST,
             ApiConfig.ADD_SPOT,
             Response.Listener { response ->
-                binding.progressSubmit.visibility = View.GONE
-                binding.btnSubmitSpot.isEnabled = true
-                try {
-                    val apiResponse = Gson().fromJson(response, BaseApiResponse::class.java)
-                    if (apiResponse.status == "success") {
-                        Toast.makeText(requireContext(), "Spot baru berhasil ditambahkan!", Toast.LENGTH_LONG).show()
-                        resetForm()
+                if (view != null) {
+                    binding.tvSubmitStatus.visibility = View.GONE
+                    binding.btnSubmitSpot.isEnabled = true
+                    try {
+                        val apiResponse = gson.fromJson(response, BaseApiResponse::class.java)
+                        if (apiResponse.status == "success") {
+                            Toast.makeText(requireContext(), "Spot baru berhasil ditambahkan!", Toast.LENGTH_LONG).show()
+                            resetForm()
 
-                        // Arahkan kembali ke tab Jelajah (Tab 0) agar user langsung melihat hasilnya
-                        activity?.findViewById<ViewPager2>(R.id.viewPager)?.currentItem = 0
-                    } else {
-                        Toast.makeText(requireContext(), apiResponse.message, Toast.LENGTH_SHORT).show()
+                            val viewPager = requireActivity().findViewById<ViewPager2>(R.id.viewPager)
+                            viewPager.currentItem = 0
+                        } else {
+                            Toast.makeText(requireContext(), apiResponse.message, Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "Respon server: $response", Toast.LENGTH_SHORT).show()
                     }
-                } catch (e: Exception) {
-                    Toast.makeText(requireContext(), "Respon server: $response", Toast.LENGTH_SHORT).show()
                 }
             },
             Response.ErrorListener { error ->
-                binding.progressSubmit.visibility = View.GONE
-                binding.btnSubmitSpot.isEnabled = true
-                Toast.makeText(requireContext(), "Gagal mengirim data: ${error.message}", Toast.LENGTH_SHORT).show()
+                if (view != null) {
+                    binding.tvSubmitStatus.visibility = View.GONE
+                    binding.btnSubmitSpot.isEnabled = true
+                    Toast.makeText(requireContext(), "Gagal mengirim data: ${error.message}", Toast.LENGTH_SHORT).show()
+                }
             }
         ) {
             override fun getParams(): MutableMap<String, String> {
@@ -174,7 +178,8 @@ class AddSpotFragment : Fragment() {
             }
         }
 
-        Volley.newRequestQueue(requireContext()).add(request)
+        request.tag = requestTag
+        requestQueue.add(request)
     }
 
     private fun resetForm() {
@@ -195,7 +200,7 @@ class AddSpotFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        requestQueue.cancelAll(requestTag)
         super.onDestroyView()
-        _binding = null
     }
 }

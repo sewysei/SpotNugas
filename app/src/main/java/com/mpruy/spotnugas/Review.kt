@@ -5,20 +5,20 @@ import java.io.Serializable
 
 data class Review(
     @SerializedName("id")
-    val id: Int = 0,
+    val id: Int,
 
     @SerializedName("spot_id")
-    val spotId: Int = 0,
+    val spotId: Int,
 
     @SerializedName("user_name")
-    val userName: String = "",
+    val userName: String,
 
     @SerializedName("rating")
-    val rating: Int = 5,
+    val rating: Int,
 
     @SerializedName("comment")
-    val comment: String = "",
+    val comment: String,
 
     @SerializedName("created_at")
-    val createdAt: String = ""
+    val createdAt: String
 ) : Serializable

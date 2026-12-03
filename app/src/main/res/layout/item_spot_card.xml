@@ -2,15 +2,15 @@
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardSpot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="12dp"
-    android:layout_marginVertical="8dp"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginTop="8dp"
+    android:layout_marginBottom="8dp"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="@color/surface_card"
     app:cardCornerRadius="16dp"
     app:cardElevation="3dp">
@@ -19,7 +19,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- Frame Foto Kafe -->
         <FrameLayout
             android:id="@+id/framePhoto"
             android:layout_width="match_parent"
@@ -34,44 +33,39 @@
                 android:layout_height="match_parent"
                 android:contentDescription="Foto Spot Kafe"
                 android:scaleType="centerCrop"
-                tools:src="@drawable/ic_coffee" />
+                android:src="@drawable/ic_coffee" />
 
-            <!-- Gradient overlay bawah foto -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
                 android:layout_gravity="bottom"
-                android:background="#66000000" />
+                android:background="@color/photo_overlay" />
 
-            <!-- Badge Status Keramaian (Sepi / Sedang / Ramai) -->
             <TextView
                 android:id="@+id/tvBadgeCrowd"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
                 android:layout_margin="12dp"
-                android:background="@drawable/ic_coffee"
-                android:backgroundTint="@color/badge_sepi_bg"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
+                android:background="@color/badge_sepi_bg"
+                android:padding="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
                 android:text="Sepi"
                 android:textColor="@color/badge_sepi_text"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
-            <!-- Tombol Bookmark / Favorit Cepat -->
-            <ImageButton
+            <ImageView
                 android:id="@+id/btnFavorite"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_gravity="top|start"
                 android:layout_margin="10dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Favorit"
-                android:src="@drawable/ic_favorite_border"
-                app:tint="@color/white" />
+                android:padding="7dp"
+                android:src="@drawable/ic_favorite_card_border" />
 
-            <!-- Voucher Diskon / Banner Promosi Kafe Featured -->
             <LinearLayout
                 android:id="@+id/layoutVoucher"
                 android:layout_width="match_parent"
@@ -80,10 +74,10 @@
                 android:background="#CC7C3AED"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:visibility="gone"
-                tools:visibility="visible">
+                android:padding="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
 
                 <TextView
                     android:id="@+id/tvDiscountVoucher"
@@ -91,14 +85,13 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="★ FEATURED: DISKON 20% Min. Order 40k"
+                    android:text="FEATURED: DISKON 20% Min. Order 40k"
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Container Info Kafe -->
         <LinearLayout
             android:id="@+id/layoutInfo"
             android:layout_width="match_parent"
@@ -107,7 +100,6 @@
             android:padding="14dp"
             app:layout_constraintTop_toBottomOf="@id/framePhoto">
 
-            <!-- Baris Nama Kafe & Area -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -130,17 +122,16 @@
                     android:id="@+id/tvSpotArea"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/ic_location"
-                    android:backgroundTint="@color/accent_amber_light"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp"
+                    android:background="@color/accent_amber_light"
+                    android:padding="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
                     android:text="Lowokwaru"
                     android:textColor="@color/accent_amber"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Alamat Singkat -->
             <TextView
                 android:id="@+id/tvSpotAddress"
                 android:layout_width="match_parent"
@@ -152,7 +143,6 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
-            <!-- Badges Fasilitas & Kecepatan Wi-Fi -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -160,21 +150,21 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- Badge Kecepatan Wi-Fi -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="#E0F2FE"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="3dp">
+                    android:padding="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp">
 
                     <ImageView
                         android:layout_width="14dp"
                         android:layout_height="14dp"
-                        android:src="@drawable/ic_wifi"
-                        app:tint="#0284C7" />
+                        android:src="@drawable/ic_wifi_blue"
+                        android:contentDescription="Wi-Fi" />
 
                     <TextView
                         android:id="@+id/tvBadgeWifi"
@@ -187,7 +177,6 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Badge Colokan Tiap Meja -->
                 <LinearLayout
                     android:id="@+id/layoutColokanBadge"
                     android:layout_width="wrap_content"
@@ -196,14 +185,15 @@
                     android:background="#FEF3C7"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="3dp">
+                    android:padding="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp">
 
                     <ImageView
                         android:layout_width="14dp"
                         android:layout_height="14dp"
-                        android:src="@drawable/ic_power"
-                        app:tint="#D97706" />
+                        android:src="@drawable/ic_power_amber"
+                        android:contentDescription="Colokan" />
 
                     <TextView
                         android:id="@+id/tvBadgeColokan"
@@ -216,28 +206,27 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Suasana Badge -->
                 <TextView
                     android:id="@+id/tvBadgeSuasana"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="#F1F5F9"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="3dp"
+                    android:padding="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
                     android:text="Hening/Fokus"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
             </LinearLayout>
 
-            <!-- Garis Pemisah Tipis -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="10dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="10dp"
                 android:background="@color/divider_color" />
 
-            <!-- Min Order & Ulasan Preview -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -263,8 +252,8 @@
                     <ImageView
                         android:layout_width="14dp"
                         android:layout_height="14dp"
-                        android:src="@drawable/ic_star"
-                        app:tint="@color/accent_amber" />
+                        android:src="@drawable/ic_star_amber"
+                        android:contentDescription="Rating" />
 
                     <TextView
                         android:id="@+id/tvRatingReviews"
