@@ -67,7 +67,7 @@ class ExploreFragment : Fragment() {
     }
 
     private fun setupAreaSpinner() {
-        val areas = arrayOf("Semua Area", "Lowokwaru", "Klojen", "Sukun", "Blimbing", "Kedungkandang")
+        val areas = arrayOf("Semua Area", "Sukolilo", "Tegalsari", "Sukomanunggal", "Genteng", "Tenggilis Mejoyo", "Gubeng")
         val spinnerAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, areas)
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         binding.spArea.adapter = spinnerAdapter
